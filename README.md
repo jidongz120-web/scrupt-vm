@@ -52,8 +52,8 @@ const uint8_t prog_bytes[] = {
     // loop: R0 = R0 + R1, R1 = R1 - 1
     SCR_INSTR(SCR_OP_ADD, REG_R0, REG_R1, 0),   // ADD R0, R1
     SCR_INSTR(SCR_OP_DEC, REG_R1, 0, 0),        // DEC R1
-    // if R1 != 0, goto loop (jump back 8 bytes)
-    SCR_INSTR(SCR_OP_JNZ, 0, 0xF8, 0),          // JNZ -8
+    // if R1 != 0, goto loop (jump back 12 bytes / 3 instructions)
+    SCR_INSTR(SCR_OP_JNZ, 0xFD, 0, 0),          // JNZ -3 (loop)
     SCR_HALT()                                    // HALT
 };
 
