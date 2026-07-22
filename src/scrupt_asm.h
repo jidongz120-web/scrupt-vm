@@ -1,5 +1,5 @@
-#ifndef __SCRUPT_ASM_H
-#define __SCRUPT_ASM_H
+#ifndef SCRUPT_ASM_H
+#define SCRUPT_ASM_H
 
 #include "scrupt_types.h"
 #include <stdint.h>
@@ -13,4 +13,4 @@ int scr_disasm_program(const scr_program_t *prog, char *buf, int buf_len);
 /* Get opcode mnemonic string */
 const char *scr_opcode_name(uint8_t opcode);
 
-#endif /* __SCRUPT_ASM_H */
+#endif /* SCRUPT_ASM_H */

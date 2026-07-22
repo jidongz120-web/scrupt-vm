@@ -56,87 +56,91 @@ const char *scr_opcode_name(uint8_t opcode)
 
 int scr_disasm_instr(const uint8_t *bytecode, char *buf, int buf_len)
 {
-    const scr_instr_t *inst = (const scr_instr_t *)bytecode;
-    const char *mnem = scr_opcode_name(inst->opcode);
-    int len = 0;
+    scr_instr_t inst;
+    char line[128];
+    int len;
+    int used;
 
-    len = snprintf(buf, buf_len, "%04X: %-5s", 0, mnem);  /* addr filled by caller */
+    if ((bytecode == NULL) || (buf == NULL) || (buf_len <= 0)) return 0;
+    inst.opcode = bytecode[0];
+    inst.operand_a = bytecode[1];
+    inst.operand_b = bytecode[2];
+    inst.operand_c = bytecode[3];
+    used = snprintf(line, sizeof(line), "%04X: %-5s", 0, scr_opcode_name(inst.opcode));
 
-    switch (inst->opcode) {
+#define APPEND(...) do { \
+    int available = (int)sizeof(line) - used; \
+    int written = (available > 0) ? snprintf(line + used, (size_t)available, __VA_ARGS__) : 0; \
+    if (written > 0) used += (written < available) ? written : available - 1; \
+} while (0)
+
+    switch (inst.opcode) {
         case SCR_OP_MOV:
         case SCR_OP_LD:
-            len += snprintf(buf + len, buf_len - len, "R%d, [R%d]",
-                           inst->operand_a & 0x07, inst->operand_b & 0x07);
+            APPEND("R%d, [R%d]", inst.operand_a & 7, inst.operand_b & 7);
             break;
         case SCR_OP_ST:
-            len += snprintf(buf + len, buf_len - len, "[R%d], R%d",
-                           inst->operand_a & 0x07, inst->operand_b & 0x07);
+            APPEND("[R%d], R%d", inst.operand_a & 7, inst.operand_b & 7);
             break;
         case SCR_OP_LDI:
-            len += snprintf(buf + len, buf_len - len, "R%d, #%d",
-                           inst->operand_a & 0x07, (int8_t)inst->operand_b);
+            APPEND("R%d, #%d", inst.operand_a & 7, (int8_t)inst.operand_b);
             break;
         case SCR_OP_LDIH:
-            len += snprintf(buf + len, buf_len - len, "R%d, #%d",
-                           inst->operand_a & 0x07,
-                           (int16_t)((inst->operand_b << 8) | inst->operand_c));
+            APPEND("R%d, #%d", inst.operand_a & 7,
+                   (int16_t)((inst.operand_b << 8) | inst.operand_c));
             break;
         case SCR_OP_LDF:
-            len += snprintf(buf + len, buf_len - len, "R%d, PARAM[%d]",
-                           inst->operand_a & 0x07, inst->operand_b);
+            APPEND("R%d, PARAM[%d]", inst.operand_a & 7, inst.operand_b);
             break;
         case SCR_OP_STF:
-            len += snprintf(buf + len, buf_len - len, "PARAM[%d], R%d",
-                           inst->operand_b, inst->operand_a & 0x07);
+            APPEND("PARAM[%d], R%d", inst.operand_b, inst.operand_a & 7);
             break;
         case SCR_OP_ADD: case SCR_OP_SUB: case SCR_OP_MUL:
         case SCR_OP_DIV: case SCR_OP_MULU:
         case SCR_OP_AND: case SCR_OP_OR:  case SCR_OP_XOR:
         case SCR_OP_SHL: case SCR_OP_SHR:
-            len += snprintf(buf + len, buf_len - len, "R%d, R%d",
-                           inst->operand_a & 0x07, inst->operand_b & 0x07);
+            APPEND("R%d, R%d", inst.operand_a & 7, inst.operand_b & 7);
             break;
         case SCR_OP_INC: case SCR_OP_DEC: case SCR_OP_ABS:
         case SCR_OP_NEG: case SCR_OP_NOT:
         case SCR_OP_PUSH: case SCR_OP_POP:
-            len += snprintf(buf + len, buf_len - len, "R%d",
-                           inst->operand_a & 0x07);
+            APPEND("R%d", inst.operand_a & 7);
             break;
         case SCR_OP_CMP: case SCR_OP_TST:
-            len += snprintf(buf + len, buf_len - len, "R%d, R%d",
-                           inst->operand_a & 0x07, inst->operand_b & 0x07);
+            APPEND("R%d, R%d", inst.operand_a & 7, inst.operand_b & 7);
             break;
         case SCR_OP_JMP: case SCR_OP_JZ:  case SCR_OP_JNZ:
         case SCR_OP_JE:  case SCR_OP_JNE: case SCR_OP_JG:
         case SCR_OP_JL:  case SCR_OP_JC:
-            len += snprintf(buf + len, buf_len - len, "%+d",
-                           (int8_t)inst->operand_a);
+            APPEND("%+d", (int8_t)inst.operand_a);
             break;
         case SCR_OP_SVC:
-            len += snprintf(buf + len, buf_len - len, "#0x%02X",
-                           inst->operand_a);
+            APPEND("#0x%02X", inst.operand_a);
             break;
         case SCR_OP_CALL:
-            len += snprintf(buf + len, buf_len - len, "%+d",
-                           (int8_t)inst->operand_a);
+            APPEND("%+d", (int8_t)inst.operand_a);
             break;
         case SCR_OP_GETT: case SCR_OP_GETA:
-            len += snprintf(buf + len, buf_len - len, "R%d, CH%d",
-                           inst->operand_a & 0x07, inst->operand_b);
+            APPEND("R%d, CH%d", inst.operand_a & 7, inst.operand_b);
             break;
         case SCR_OP_GETS:
-            len += snprintf(buf + len, buf_len - len, "R%d",
-                           inst->operand_a & 0x07);
+            APPEND("R%d", inst.operand_a & 7);
             break;
         case SCR_OP_PUTP:
-            len += snprintf(buf + len, buf_len - len, "#%d, #%d",
-                           inst->operand_a, inst->operand_b);
+            APPEND("#%d, #%d", inst.operand_a, inst.operand_b);
             break;
         case SCR_OP_NOP: case SCR_OP_HALT: case SCR_OP_RET:
         default:
             break;
     }
 
+#undef APPEND
+    len = (used < buf_len - 1) ? used : buf_len - 1;
+    {
+        int index;
+        for (index = 0; index < len; ++index) buf[index] = line[index];
+    }
+    buf[len] = '\0';
     return len;
 }
 
@@ -144,17 +148,29 @@ int scr_disasm_program(const scr_program_t *prog, char *buf, int buf_len)
 {
     int total = 0;
     scr_addr_t addr = 0;
+    char header[128];
 
-    total += snprintf(buf + total, buf_len - total,
-                      "Program: %s (%d bytes)\r\n", prog->name, prog->length);
+    if ((prog == NULL) || (prog->bytecode == NULL) ||
+        (buf == NULL) || (buf_len <= 0)) return 0;
 
-    while (addr < prog->length) {
+    (void)snprintf(header, sizeof(header), "Program: %s (%d bytes)\r\n",
+                   (prog->name != NULL) ? prog->name : "(unnamed)", prog->length);
+    while ((header[total] != '\0') && (total < buf_len - 1)) {
+        buf[total] = header[total];
+        total++;
+    }
+    buf[total] = '\0';
+
+    while ((uint32_t)addr + 4u <= prog->length) {
         char line[64];
-        int n = scr_disasm_instr(&prog->bytecode[addr], line, sizeof(line));
-        /* Re-write addr field */
-        int len = snprintf(buf + total, buf_len - total,
-                          "%04X: %s\r\n", addr, line + 6);
-        total += len;
+        char rendered[96];
+        int index = 0;
+        (void)scr_disasm_instr(&prog->bytecode[addr], line, sizeof(line));
+        (void)snprintf(rendered, sizeof(rendered), "%04X: %s\r\n", addr, line + 6);
+        while ((rendered[index] != '\0') && (total < buf_len - 1)) {
+            buf[total++] = rendered[index++];
+        }
+        buf[total] = '\0';
         addr += 4;
     }
 

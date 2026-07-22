@@ -1,5 +1,5 @@
-#ifndef __SCRUPT_VM_H
-#define __SCRUPT_VM_H
+#ifndef SCRUPT_VM_H
+#define SCRUPT_VM_H
 
 #include "scrupt_types.h"
 
@@ -7,6 +7,8 @@
 void scr_vm_init(scr_vm_t *vm);
 void scr_vm_reset(scr_vm_t *vm);
 scr_err_t scr_vm_execute(scr_vm_t *vm, const scr_program_t *prog);
+scr_err_t scr_vm_execute_steps(scr_vm_t *vm, const scr_program_t *prog,
+                               uint32_t max_steps);
 
 /* ---- Parameter table ---- */
 void     scr_param_write(uint8_t idx, int32_t value);
@@ -25,4 +27,4 @@ int  scr_get_cf(const scr_vm_t *vm);
 int  scr_get_sf(const scr_vm_t *vm);
 int  scr_get_of(const scr_vm_t *vm);
 
-#endif /* __SCRUPT_VM_H */
+#endif /* SCRUPT_VM_H */
