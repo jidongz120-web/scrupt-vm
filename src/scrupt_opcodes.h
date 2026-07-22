@@ -1,13 +1,13 @@
-#ifndef __SCRUPT_OPCODES_H
-#define __SCRUPT_OPCODES_H
+#ifndef SCRUPT_OPCODES_H
+#define SCRUPT_OPCODES_H
 
 /* ---- Data Movement (0x00 - 0x0F) ---- */
 #define SCR_OP_NOP   0x00   /* No operation */
 #define SCR_OP_MOV   0x01   /* Rd = Rs */
 #define SCR_OP_LDI   0x02   /* Rd = sign-extended 8-bit immediate */
 #define SCR_OP_LDIH  0x03   /* Rd = 16-bit immediate (operand_b:operand_c) */
-#define SCR_OP_LD    0x04   /* Rd = *(uint32_t*)Rs */
-#define SCR_OP_ST    0x05   /* *(uint32_t*)Rd = Rs */
+#define SCR_OP_LD    0x04   /* Trusted mode only: Rd = *(uint32_t*)Rs */
+#define SCR_OP_ST    0x05   /* Trusted mode only: *(uint32_t*)Rd = Rs */
 #define SCR_OP_LDF   0x06   /* Rd = param_table[operand_b] */
 #define SCR_OP_STF   0x07   /* param_table[operand_b] = Rs */
 
@@ -71,9 +71,9 @@
 #define REG_R7  7
 
 /* ---- Build 4-byte instruction macros ---- */
-#define SCR_INSTR(op, a, b, c)  { (uint8_t)(op), (uint8_t)(a), (uint8_t)(b), (uint8_t)(c) }
+#define SCR_INSTR(op, a, b, c)  (uint8_t)(op), (uint8_t)(a), (uint8_t)(b), (uint8_t)(c)
 #define SCR_NOP()               SCR_INSTR(SCR_OP_NOP, 0, 0, 0)
 #define SCR_HALT()              SCR_INSTR(SCR_OP_HALT, 0, 0, 0)
 #define SCR_RET()               SCR_INSTR(SCR_OP_RET, 0, 0, 0)
 
-#endif /* __SCRUPT_OPCODES_H */
+#endif /* SCRUPT_OPCODES_H */

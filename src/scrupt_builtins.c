@@ -12,11 +12,11 @@
 #include "scrupt_opcodes.h"
 #include <stddef.h>
 
-scr_svc_func_t scr_svc_table[16];
+scr_svc_func_t scr_svc_table[SCR_SVC_COUNT];
 
 void scr_svc_register(uint8_t svc_id, scr_svc_func_t handler)
 {
-    scr_svc_table[svc_id] = handler;
+    if (svc_id < SCR_SVC_COUNT) scr_svc_table[svc_id] = handler;
 }
 
 static void svc_delay_ms(scr_vm_t *vm)  { (void)vm; /* HAL_Delay(vm->reg[0]) */ }
@@ -30,6 +30,7 @@ static void svc_tdc_read(scr_vm_t *vm)  { (void)vm; }
 static void svc_tdc_status(scr_vm_t *vm){ (void)vm; }
 static void svc_adc_read(scr_vm_t *vm)  { (void)vm; }
 static void svc_noop(scr_vm_t *vm)      { (void)vm; }
+static void svc_measure_zero(scr_vm_t *vm) { vm->reg[0] = 0; }
 
 void scr_svc_register_defaults(void)
 {
@@ -49,4 +50,8 @@ void scr_svc_register_defaults(void)
     scr_svc_table[0x0D] = svc_get_tick;
     scr_svc_table[0x0E] = svc_noop; /* LOG_EVENT */
     scr_svc_table[0x0F] = svc_noop; /* CRC_CHECK */
+    scr_svc_table[SVC_MEASURE_TDC] = svc_measure_zero;
+    scr_svc_table[SVC_MEASURE_ADC] = svc_measure_zero;
+    scr_svc_table[SVC_MEASURE_GPIO] = svc_noop;
+    scr_svc_table[SVC_SIGNAL_QUALITY] = svc_measure_zero;
 }
