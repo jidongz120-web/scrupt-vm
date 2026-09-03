@@ -1,26 +1,27 @@
 <div align="center">
-  <img src="docs/assets/scrupt-vm-architecture.svg" alt="Scrupt VM 嵌入式字节码执行流程" width="100%">
+  <img src="docs/assets/scrupt-vm-architecture.svg" alt="MCU Workflow VM 嵌入式字节码执行流程" width="100%">
 
-  # Scrupt VM — 面向 MCU 的安全字节码流程引擎
+  # MCU Workflow VM — 面向 MCU 的安全字节码流程引擎
 
-  **固件保持稳定，测量流程通过字节码更新。**
+  **面向超声波气表测量流程的轻量级安全字节码原型。**
 
-  [![CI](https://github.com/jidongz120-web/scrupt-vm/actions/workflows/ci.yml/badge.svg)](https://github.com/jidongz120-web/scrupt-vm/actions/workflows/ci.yml)
+  [![CI](https://github.com/jidongz120-web/mcu-workflow-vm/actions/workflows/ci.yml/badge.svg)](https://github.com/jidongz120-web/mcu-workflow-vm/actions/workflows/ci.yml)
   [![C99](https://img.shields.io/badge/C-C99-00599C.svg)](https://en.wikipedia.org/wiki/C99)
   [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
   [![No malloc](https://img.shields.io/badge/dynamic%20allocation-none-brightgreen.svg)](#核心设计)
 
-  [中文](#为什么需要-scrupt-vm) · [English Overview](#english-overview)
+  [中文](#为什么需要-mcu-workflow-vm) · [English Overview](#english-overview)
 </div>
 
-## 为什么需要 Scrupt VM？
+## 为什么需要 MCU Workflow VM？
 
 在超声波气表、传感器节点和工业控制器中，测量顺序、等待时间、阈值和异常
-处理经常需要调整。把这些流程全部写死在固件里，意味着每次变化都要重新编译、
-测试并刷写完整固件。
+处理经常需要调整。本项目面向这类测量流程设计并实现轻量级原型，用于验证将
+可变流程编码为字节码、再由稳定的 VM 和硬件驱动执行的技术方案。
 
-Scrupt VM 把可变流程编译成紧凑的寄存器型字节码。设备固件只保留稳定的 VM
-和硬件驱动，业务流程则可以独立更新：
+该原型把可变流程编码为紧凑的寄存器型字节码，并通过 SVC 将流程逻辑与硬件访问
+隔离。设备固件可保留稳定的 VM 和硬件驱动，流程更新机制仍需在目标硬件上继续
+集成和验证：
 
 ```text
 Playbook 字节码 → 取指/译码 → 寄存器执行 → SVC 安全边界 → TDC / ADC / GPIO
@@ -92,7 +93,7 @@ ctest --test-dir build -C Release --output-on-failure
 CMake 集成：
 
 ```cmake
-add_subdirectory(scrupt-vm)
+add_subdirectory(mcu-workflow-vm)
 target_link_libraries(your_firmware PRIVATE scrupt::vm)
 ```
 
@@ -168,10 +169,11 @@ cmake -S . -B build -DSCRUPT_ENABLE_UNSAFE_MEMORY=ON
 
 ## English Overview
 
-Scrupt VM is a small register-based bytecode engine for resource-constrained
-MCUs. It separates frequently changing measurement workflows from stable
-firmware, allowing a device to update its playbook without reflashing the
-entire application.
+MCU Workflow VM is a small register-based bytecode engine for resource-constrained
+MCUs. It is a prototype designed around ultrasonic gas-meter measurement
+workflows. It separates the workflow description from the VM and hardware
+boundary so that this architecture can be evaluated before target-hardware
+integration.
 
 The VM provides 45 fixed-width instructions, eight 32-bit registers, a checked
 32-entry stack, Q16.16 arithmetic, parameter storage, disassembly support, and
