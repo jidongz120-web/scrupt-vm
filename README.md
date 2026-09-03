@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/assets/scrupt-vm-architecture.svg" alt="MCU Workflow VM 嵌入式字节码执行流程" width="100%">
+  <img src="docs/assets/mcu-workflow-vm-architecture.svg" alt="MCU Workflow VM 嵌入式字节码执行流程" width="100%">
 
   # MCU Workflow VM — 面向 MCU 的安全字节码流程引擎
 
@@ -54,32 +54,32 @@ Playbook 字节码 → 取指/译码 → 寄存器执行 → SVC 安全边界 �
 `JNZ` 自动退出：
 
 ```c
-#include "scrupt_builtins.h"
-#include "scrupt_opcodes.h"
-#include "scrupt_vm.h"
+#include "mwvm_builtins.h"
+#include "mwvm_opcodes.h"
+#include "mwvm_vm.h"
 
 static const uint8_t code[] = {
-    SCR_INSTR(SCR_OP_LDI, REG_R0, 0, 0),
-    SCR_INSTR(SCR_OP_LDI, REG_R1, 10, 0),
-    SCR_INSTR(SCR_OP_ADD, REG_R0, REG_R1, 0),
-    SCR_INSTR(SCR_OP_DEC, REG_R1, 0, 0),
-    SCR_INSTR(SCR_OP_JNZ, 0xFD, 0, 0),
-    SCR_HALT()
+    MWVM_INSTR(MWVM_OP_LDI, MWVM_REG_R0, 0, 0),
+    MWVM_INSTR(MWVM_OP_LDI, MWVM_REG_R1, 10, 0),
+    MWVM_INSTR(MWVM_OP_ADD, MWVM_REG_R0, MWVM_REG_R1, 0),
+    MWVM_INSTR(MWVM_OP_DEC, MWVM_REG_R1, 0, 0),
+    MWVM_INSTR(MWVM_OP_JNZ, 0xFD, 0, 0),
+    MWVM_HALT()
 };
 
-scr_vm_t vm;
-const scr_program_t program = { code, sizeof(code), 0, "sum" };
+mwvm_vm_t vm;
+const mwvm_program_t program = { code, sizeof(code), 0, "sum" };
 
-scr_vm_init(&vm);
-scr_svc_register_defaults();
-scr_err_t error = scr_vm_execute(&vm, &program);
-/* error == SCR_ERR_OK, vm.reg[REG_R0] == 55 */
+mwvm_vm_init(&vm);
+mwvm_svc_register_defaults();
+mwvm_err_t error = mwvm_vm_execute(&vm, &program);
+/* error == MWVM_ERR_OK, vm.reg[MWVM_REG_R0] == 55 */
 ```
 
 需要更严格的单次执行预算时：
 
 ```c
-scr_err_t error = scr_vm_execute_steps(&vm, &program, 5000);
+mwvm_err_t error = mwvm_vm_execute_steps(&vm, &program, 5000);
 ```
 
 ## 构建与测试
@@ -94,10 +94,10 @@ CMake 集成：
 
 ```cmake
 add_subdirectory(mcu-workflow-vm)
-target_link_libraries(your_firmware PRIVATE scrupt::vm)
+target_link_libraries(your_firmware PRIVATE mcu_workflow::vm)
 ```
 
-可使用 `-DSCRUPT_BUILD_EXAMPLE=OFF` 或 `-DSCRUPT_BUILD_TESTS=OFF` 关闭可选目标。
+可使用 `-DMCU_WORKFLOW_BUILD_EXAMPLE=OFF` 或 `-DMCU_WORKFLOW_BUILD_TESTS=OFF` 关闭可选目标。
 
 ## 指令集
 
@@ -119,12 +119,12 @@ target_link_libraries(your_firmware PRIVATE scrupt::vm)
 普通 SVC 处理器可以读取和写入 VM 寄存器：
 
 ```c
-static void read_battery(scr_vm_t *vm)
+static void read_battery(mwvm_vm_t *vm)
 {
-    vm->reg[REG_R0] = board_read_battery_mv();
+    vm->reg[MWVM_REG_R0] = board_read_battery_mv();
 }
 
-scr_svc_register(3, read_battery);
+mwvm_svc_register(3, read_battery);
 ```
 
 测量专用指令使用以下约定：
@@ -134,15 +134,15 @@ scr_svc_register(3, read_battery);
 - `PUTP port, value`：端口和值分别通过 R0、R1 传入。
 - `GETS Rd`：处理器通过 R0 返回信号质量。
 
-对应处理器编号为 `SVC_MEASURE_TDC`、`SVC_MEASURE_ADC`、
-`SVC_MEASURE_GPIO` 和 `SVC_SIGNAL_QUALITY`。
+对应处理器编号为 `MWVM_SVC_MEASURE_TDC`、`MWVM_SVC_MEASURE_ADC`、
+`MWVM_SVC_MEASURE_GPIO` 和 `MWVM_SVC_SIGNAL_QUALITY`。
 
 ## 安全边界
 
-- 无效程序、非 4 字节对齐长度和空字节码会返回 `SCR_ERR_BAD_PROGRAM`。
-- 越界跳转、返回地址和参数索引返回 `SCR_ERR_BAD_ADDR`。
-- 无限循环达到预算后返回 `SCR_ERR_TIMEOUT`。
-- 未注册或越界 SVC 返回 `SCR_ERR_BAD_SVC`。
+- 无效程序、非 4 字节对齐长度和空字节码会返回 `MWVM_ERR_BAD_PROGRAM`。
+- 越界跳转、返回地址和参数索引返回 `MWVM_ERR_BAD_ADDR`。
+- 无限循环达到预算后返回 `MWVM_ERR_TIMEOUT`。
+- 未注册或越界 SVC 返回 `MWVM_ERR_BAD_SVC`。
 - 栈上下溢和 Q16.16 除零均有独立错误码。
 - 反汇编 API 对输出缓冲区执行截断并始终写入结束符。
 
@@ -150,7 +150,7 @@ scr_svc_register(3, read_battery);
 启用：
 
 ```sh
-cmake -S . -B build -DSCRUPT_ENABLE_UNSAFE_MEMORY=ON
+cmake -S . -B build -DMCU_WORKFLOW_ENABLE_UNSAFE_MEMORY=ON
 ```
 
 不要对来自网络、外部存储或用户输入的字节码启用该选项。
@@ -186,9 +186,9 @@ bounded, and raw-address `LD/ST` instructions are disabled unless a trusted
 build explicitly enables them.
 
 ```c
-scr_vm_init(&vm);
-scr_svc_register_defaults();
-scr_err_t error = scr_vm_execute_steps(&vm, &program, 5000);
+mwvm_vm_init(&vm);
+mwvm_svc_register_defaults();
+mwvm_err_t error = mwvm_vm_execute_steps(&vm, &program, 5000);
 ```
 
 The project builds as portable C99 and includes CMake integration, host tests,

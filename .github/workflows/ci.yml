@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Configure
-        run: cmake -S . -B build -DSCRUPT_BUILD_TESTS=ON
+        run: cmake -S . -B build -DMCU_WORKFLOW_BUILD_TESTS=ON
       - name: Build
         run: cmake --build build --config Release
       - name: Test
